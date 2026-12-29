@@ -1,0 +1,37 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+
+# Generated datasets
+data/*.csv
+data/*.jsonl
+
+# Trained ML models
+models/*.pkl
+models/*.joblib
+
+# Logs
+*.log
+
+# Frontend dependencies
+node_modules/
+dist/
