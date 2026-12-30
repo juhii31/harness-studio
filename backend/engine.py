@@ -1,7 +1,8 @@
 import time
 
-from backend.model import BaseModel, TransientModelError
+from backend.model import BaseModel
 from backend.state import TaskState, TaskStatus
+from backend.retry import RetryPolicy, RetryStats
 
 
 class ExecutionEngine:
@@ -13,12 +14,15 @@ class ExecutionEngine:
         base_delay: float = 1.0
     ):
 
-        if max_retries < 0 or base_delay < 0:
-            raise ValueError("Retry settings cannot be negative")
-
         self.model = model
+
         self.max_retries = max_retries
         self.base_delay = base_delay
+
+        self.retry_policy = RetryPolicy(
+            max_retries=max_retries,
+            base_delay=base_delay
+        )
 
     def run(self, prompt: str) -> TaskState:
 
@@ -29,48 +33,32 @@ class ExecutionEngine:
 
         start = time.perf_counter()
 
+        stats = RetryStats()
+
         try:
 
-            for attempt in range(self.max_retries + 1):
+            task.result = self.retry_policy.execute(
+                operation=lambda: self.model.generate(prompt),
+                stats=stats
+            )
 
-                task.attempts += 1
+            task.status = TaskStatus.COMPLETED
+            task.error = None
 
-                try:
+        except Exception as e:
 
-                    task.result = self.model.generate(prompt)
-                    task.status = TaskStatus.COMPLETED
-                    task.error = None
-
-                    break
-
-                except TransientModelError as e:
-
-                    task.error = str(e)
-
-                    if attempt == self.max_retries:
-
-                        task.status = TaskStatus.FAILED
-                        break
-
-                    delay = self.base_delay * (2 ** attempt)
-
-                    print(f"Attempt {attempt + 1} failed")
-                    print(f"Retrying in {delay} seconds")
-
-                    time.sleep(delay)
-
-                    task.retry_count += 1
-
-                except Exception as e:
-
-                    task.error = str(e)
-                    task.status = TaskStatus.FAILED
-
-                    break
+            task.status = TaskStatus.FAILED
+            task.error = str(e)
 
         finally:
 
+            task.attempts = stats.attempts
+            task.retry_count = stats.retries
+
             task.completed_at = time.time()
-            task.execution_time = time.perf_counter() - start
+
+            task.execution_time = (
+                time.perf_counter() - start
+            )
 
         return task
