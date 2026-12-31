@@ -1,0 +1,32 @@
+{
+    "model_name": "GradientBoosting",
+    "configuration": "tuned",
+    "data_source": "simulated",
+    "training_records": 400,
+    "testing_records": 100,
+    "cv_mae": 7.739549126288341,
+    "cv_rmse": 15.440124870545901,
+    "cv_r2": 0.9416332938360705,
+    "test_metrics": {
+        "mae": 6.812834161771853,
+        "rmse": 12.75083388633666,
+        "r2": 0.9636885596476528
+    },
+    "residual_metrics": {
+        "mean_residual_ms": 1.3883970721877334,
+        "median_residual_ms": -1.3819258804973078,
+        "residual_std_ms": 12.67501946218986,
+        "max_absolute_error_ms": 71.76981561933806,
+        "p50_absolute_error_ms": 3.189669965918654,
+        "p90_absolute_error_ms": 15.14244080547161,
+        "p95_absolute_error_ms": 25.741346501323946,
+        "underprediction_count": 34,
+        "overprediction_count": 66,
+        "exact_prediction_count": 0,
+        "negative_prediction_count": 0,
+        "mape_pct": 15.10858640258586
+    },
+    "training_time_ms": 29.924799979198724,
+    "batch_inference_time_ms": 2.076400036457926,
+    "amortized_inference_time_ms": 0.02076400036457926
+}

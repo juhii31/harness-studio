@@ -1,0 +1,32 @@
+{
+    "task_id": "34339480-8dce-4dfe-9157-ab55c0212a0b",
+    "trace_id": "f43bc67c-bb7c-40d7-8836-9c4365e7e133",
+    "step": 2,
+    "status": "completed",
+    "messages": [
+        {
+            "role": "user",
+            "content": "Multiply 10 and 20"
+        },
+        {
+            "role": "assistant",
+            "tool_call": {
+                "name": "multiply",
+                "arguments": {
+                    "a": 10,
+                    "b": 20
+                }
+            }
+        },
+        {
+            "role": "tool",
+            "name": "multiply",
+            "content": "200"
+        }
+    ],
+    "attempts": 2,
+    "retries": 0,
+    "result": "The answer is 200",
+    "elapsed_ms": 9.085800033062696,
+    "updated_at": "2026-12-30T21:02:32.703775+00:00"
+}

@@ -1,0 +1,16 @@
+{
+    "model_name": "GradientBoosting",
+    "configuration": "tuned",
+    "best_params": {
+        "model__subsample": 0.7,
+        "model__n_estimators": 50,
+        "model__min_samples_split": 2,
+        "model__min_samples_leaf": 4,
+        "model__max_depth": 3,
+        "model__learning_rate": 0.1
+    },
+    "cv_mae": 7.739549126288341,
+    "cv_rmse": 15.440124870545901,
+    "cv_r2": 0.9416332938360705,
+    "random_state": 42
+}
