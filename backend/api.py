@@ -14,7 +14,11 @@ from backend.schemas import (
     HealthResponse
 )
 
+from backend.database import init_db, engine
+
 from backend.task_manager import TaskManager
+
+from backend.task_repository import TaskRepository
 
 from backend.task_routes import router as task_router
 
@@ -24,7 +28,10 @@ from ml.predictor import LatencyPredictor
 logger = logging.getLogger(__name__)
 
 
-def create_app(predictor_factory=LatencyPredictor):
+def create_app(
+    predictor_factory=LatencyPredictor,
+    task_manager_factory=TaskManager
+):
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -33,19 +40,29 @@ def create_app(predictor_factory=LatencyPredictor):
             "Starting Harness Studio API"
         )
 
-        app.state.predictor = predictor_factory()
-
-        app.state.task_manager = TaskManager()
-
-        logger.info(
-            "ML model loaded successfully"
-        )
-
-        logger.info(
-            "Task manager initialized"
-        )
-
         try:
+
+            if task_manager_factory is TaskRepository:
+
+                init_db()
+
+                logger.info(
+                    "PostgreSQL initialized"
+                )
+
+            app.state.predictor = predictor_factory()
+
+            app.state.task_manager = (
+                task_manager_factory()
+            )
+
+            logger.info(
+                "ML model loaded successfully"
+            )
+
+            logger.info(
+                "Task manager initialized"
+            )
 
             yield
 
@@ -54,6 +71,10 @@ def create_app(predictor_factory=LatencyPredictor):
             app.state.predictor = None
 
             app.state.task_manager = None
+
+            if task_manager_factory is TaskRepository:
+
+                engine.dispose()
 
             logger.info(
                 "Application shutdown"
@@ -68,7 +89,7 @@ def create_app(predictor_factory=LatencyPredictor):
             "execution time prediction"
         ),
 
-        version="0.2.0",
+        version="0.3.0",
 
         lifespan=lifespan
     )
@@ -80,7 +101,7 @@ def create_app(predictor_factory=LatencyPredictor):
 
             "application": "Harness Studio",
 
-            "version": "0.2.0",
+            "version": "0.3.0",
 
             "documentation": "/docs"
         }
@@ -92,20 +113,15 @@ def create_app(predictor_factory=LatencyPredictor):
     def health(request: Request):
 
         predictor = getattr(
-
             request.app.state,
-
             "predictor",
-
             None
         )
 
         if predictor is None:
 
             raise HTTPException(
-
                 status_code=503,
-
                 detail="ML model unavailable"
             )
 
@@ -122,20 +138,15 @@ def create_app(predictor_factory=LatencyPredictor):
     def model_info(request: Request):
 
         predictor = getattr(
-
             request.app.state,
-
             "predictor",
-
             None
         )
 
         if predictor is None:
 
             raise HTTPException(
-
                 status_code=503,
-
                 detail="ML model unavailable"
             )
 
@@ -151,43 +162,33 @@ def create_app(predictor_factory=LatencyPredictor):
     ):
 
         predictor = getattr(
-
             request.app.state,
-
             "predictor",
-
             None
         )
 
         if predictor is None:
 
             raise HTTPException(
-
                 status_code=503,
-
                 detail="ML model unavailable"
             )
 
         try:
 
             result = predictor.predict(
-
                 payload.model_dump()
             )
 
             return PredictionResponse(
-
                 **result.to_dict()
             )
 
         except ValueError as error:
 
             raise HTTPException(
-
                 status_code=422,
-
                 detail=str(error)
-
             ) from error
 
         except Exception as error:
@@ -197,11 +198,8 @@ def create_app(predictor_factory=LatencyPredictor):
             )
 
             raise HTTPException(
-
                 status_code=500,
-
                 detail="Prediction failed"
-
             ) from error
 
     app.include_router(task_router)
@@ -209,4 +207,6 @@ def create_app(predictor_factory=LatencyPredictor):
     return app
 
 
-app = create_app()
+app = create_app(
+    task_manager_factory=TaskRepository
+)
